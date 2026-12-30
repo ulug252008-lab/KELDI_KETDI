@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keldi-Ketdi Pro — Ishchilar Davomati</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .soft-card {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+    .dark .soft-card {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+    .toast-anim {
+      animation: toastUp 0.22s ease-out forwards;
+    }
+    @keyframes toastUp {
+      from { opacity: 0; transform: translate(-50%, 16px) scale(0.97); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .pulse-dot {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      header, nav, .no-print, #gpsBanner, #toast, #addModal, #settingsModal,
+      button, input[type="date"], input[type="month"], input[type="text"],
+      input[type="number"], label {
+        display: none !important;
+      }
+      .soft-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .max-w-6xl {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      table {
+        font-size: 11px !important;
+      }
+      th, td {
+        border-bottom: 1px solid #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      #view-qr .grid {
+        display: block !important;
+      }
+      #qrPrintCard {
+        border: 2px solid #0f172a !important;
+        max-width: 420px !important;
+        margin: 30px auto !important;
+        padding: 32px !important;
+        text-align: center !important;
+      }
+      #qrSettingsCard {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-20">
+    <!-- Yuqori panel -->
+    <header class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 mb-5 shadow-xl relative overflow-hidden">
+      <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-indigo-500/20 blur-2xl pointer-events-none"></div>
+      <div class="absolute -left-10 -bottom-12 w-44 h-44 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none"></div>
+
+      <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight">Keldi-Ketdi Pro</h1>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">Live</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 flex items-center gap-2 flex-wrap mt-0.5">
+              <span id="liveDate">...</span>
+              <span class="text-slate-500">•</span>
+              <span id="liveClock" class="font-semibold text-sky-300 tabular-nums">00:00:00</span>
+              <span class="text-slate-400 text-xs">(Toshkent, UTC+5)</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="themeToggleBtn" type="button" title="Tungi / kunduzgi rejim" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/10 transition flex items-center gap-1.5">
+            <span id="themeIcon">🌙</span>
+          </button>
+
+          <button id="openSettingsBtn" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-medium border border-white/10 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+            </svg>
+            <span>Ish vaqti: <b id="workStartLabel">09:00</b></span>
+          </button>
+
+          <button id="exportCsvBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Excel (CSV)
+          </button>
+
+          <button id="openAddModalBtn" type="button" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+            </svg>
+            Ishchi qo‘shish
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- KPI statistikalar -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 border border-slate-200/70 dark:border-slate-800">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Jami ishchi</p>
+          <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-sm">👥</span>
+        </div>
+        <p id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-2 tabular-nums">0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 border border-emerald-200/80 dark:border-emerald-900/60">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">Bor (Ishda)</p>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-dot"></span>
+        </div>
+        <p id="statPresent" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2 tabular-nums">0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 border border-sky-200/80 dark:border-sky-900/60">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-sky-700 dark:text-sky-400 uppercase tracking-wide">Ketgan</p>
+          <span class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950 flex items-center justify-center text-sm">🚪</span>
+        </div>
+        <p id="statLeft" class="text-2xl sm:text-3xl font-extrabold text-sky-600 dark:text-sky-400 mt-2 tabular-nums">0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 border border-rose-200/80 dark:border-rose-900/60">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-rose-700 dark:text-rose-400 uppercase tracking-wide">Yo‘q</p>
+          <span class="w-7 h-7 rounded-lg bg-rose-50 dark:bg-rose-950 flex items-center justify-center text-sm">⛔</span>
+        </div>
+        <p id="statAbsent" class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400 mt-2 tabular-nums">0</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 border border-amber-200/80 dark:border-amber-900/60 col-span-2 sm:col-span-1">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Kechikkan</p>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950 flex items-center justify-center text-sm">⏰</span>
+        </div>
+        <p id="statLate" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-2 tabular-nums">0</p>
+      </div>
+    </section>
+
+    <!-- Asosiy navigatsiya tablari -->
+    <nav class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-1.5 mb-5 border border-slate-200/70 dark:border-slate-800 flex gap-1 overflow-x-auto">
+      <button data-tab="today" type="button" class="tab-btn flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-indigo-600 text-white shadow-sm">
+        Bugungi davomat
+      </button>
+      <button data-tab="daily" type="button" class="tab-btn flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Kunlik hisobot
+      </button>
+      <button data-tab="monthly" type="button" class="tab-btn flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        Oylik hisobot
+      </button>
+      <button data-tab="qr" type="button" class="tab-btn flex-1 min-w-[130px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        QR &amp; Lokatsiya
+      </button>
+      <button data-tab="history" type="button" class="tab-btn flex-1 min-w-[110px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+        To‘liq tarix
+      </button>
+    </nav>
+
+    <!-- 1-TAB: BUGUNGI DAVOMAT -->
+    <main id="view-today">
+      <div id="gpsBanner" class="mb-3 rounded-2xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-2 flex-wrap border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/70 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+        <div class="flex items-center gap-2">
+          <span>📍</span>
+          <span id="gpsBannerText"><b>Lokatsiya tekshiruvi yoqilgan:</b> ruxsat etilgan radius — 100 m.</span>
+        </div>
+        <button id="goToGpsSettingsBtn" type="button" class="font-semibold underline hover:opacity-80 whitespace-nowrap">Sozlash</button>
+      </div>
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-3.5 sm:p-4 mb-4 border border-slate-200/70 dark:border-slate-800">
+        <div class="flex flex-col md:flex-row gap-3 md:items-center justify-between">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+            <input id="searchInput" type="text" placeholder="Ism-familiya, lavozim yoki telefon bo‘yicha qidirish..." class="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+            <button data-filter="all" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition">Barchasi</button>
+            <button data-filter="present" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Bor</button>
+            <button data-filter="left" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Ketgan</button>
+            <button data-filter="absent" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Yo‘q</button>
+            <button data-filter="late" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Kechikkan</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="employeeList" class="grid grid-cols-1 gap-3"></div>
+
+      <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
+        <p>Ma’lumotlar brauzerda avtomatik saqlanadi. Telegram Mini App (WebApp) sifatida ham ishlaydi.</p>
+        <button id="copySummaryBtn" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold text-left sm:text-right">
+          📋 Bugungi ro‘yxatni Telegram uchun nusxalash
+        </button>
+      </div>
+    </main>
+
+    <!-- 2-TAB: KUNLIK HISOBOT -->
+    <section id="view-daily" class="hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 sm:p-5 border border-slate-200/70 dark:border-slate-800">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Kunlik davomat hisoboti</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tanlangan kunda barcha ishchilarning ism-familiyasi va keldi-ketdi holati</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input id="dailyDateInput" type="date" class="px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="dailyCopyBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+              Telegramga nusxalash
+            </button>
+            <button id="dailyCsvBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+              Kunlik CSV
+            </button>
+            <button id="dailyPrintBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition">
+              🖨 Print
+            </button>
+          </div>
+        </div>
+
+        <div id="dailySummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-3 font-semibold rounded-tl-xl">#</th>
+                <th class="py-3 px-3 font-semibold">Ism-Familiya</th>
+                <th class="py-3 px-3 font-semibold">Lavozim</th>
+                <th class="py-3 px-3 font-semibold">Telefon</th>
+                <th class="py-3 px-3 font-semibold">Kelgan</th>
+                <th class="py-3 px-3 font-semibold">Ketgan</th>
+                <th class="py-3 px-3 font-semibold text-right">Kechikish</th>
+                <th class="py-3 px-3 font-semibold text-right">Ishlagan</th>
+                <th class="py-3 px-3 font-semibold text-right">GPS</th>
+                <th class="py-3 px-3 font-semibold text-right rounded-tr-xl">Holat</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-TAB: OYLIK HISOBOT -->
+    <section id="view-monthly" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 sm:p-5 border border-slate-200/70 dark:border-slate-800">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Oylik jamlanma hisobot</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ishchilar bo‘yicha kelgan/kelmagan kunlar, kechikish va umumiy ishlagan soatlar</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <input id="monthlyInput" type="month" class="px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="monthlyCopyBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+              Telegramga nusxalash
+            </button>
+            <button id="monthlyCsvBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+              Oylik CSV
+            </button>
+            <button id="monthlyPrintBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition">
+              🖨 Print
+            </button>
+          </div>
+        </div>
+
+        <div id="monthlyKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5"></div>
+
+        <!-- Grafik -->
+        <div class="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-4 border border-slate-200/60 dark:border-slate-800 mb-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Ishlagan vaqt (soat) va kelgan kunlar bo‘yicha taqqoslash</h3>
+            <span id="monthlyChartSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="monthlyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-3 font-semibold rounded-tl-xl">#</th>
+                <th class="py-3 px-3 font-semibold">Ism-Familiya</th>
+                <th class="py-3 px-3 font-semibold">Lavozim</th>
+                <th class="py-3 px-3 font-semibold text-right">Kelgan kun</th>
+                <th class="py-3 px-3 font-semibold text-right">Yo‘q kun</th>
+                <th class="py-3 px-3 font-semibold text-right">Kechikkan kun</th>
+                <th class="py-3 px-3 font-semibold text-right">Jami kechikish</th>
+                <th class="py-3 px-3 font-semibold text-right">Jami soat</th>
+                <th class="py-3 px-3 font-semibold rounded-tr-xl">Davomat %</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-TAB: QR VA LOKATSIYA -->
+    <section id="view-qr" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Doimiy (bir xil) QR kod -->
+        <div id="qrPrintCard" class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-5 border border-slate-200/70 dark:border-slate-800 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3 no-print">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Doimiy kirish QR kodi</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">O‘zgarmas (bir xil) QR kod — chop etib kirish eshigiga ilib qo‘ying</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-bold whitespace-nowrap">Doimiy</span>
+          </div>
+
+          <div class="print-only mb-4">
+            <h2 class="text-2xl font-extrabold text-slate-900">ISHCHILAR KELDI-KETDI</h2>
+            <p class="text-sm text-slate-600 mt-1">Kelganda va ketganda telefon kamerasi bilan skaner qiling</p>
+          </div>
+
+          <div class="flex flex-col items-center justify-center bg-white rounded-2xl p-5 border-2 border-dashed border-slate-200 mx-auto w-full max-w-[260px] mb-4">
+            <div id="qrcodeBox" class="flex items-center justify-center min-h-[192px] min-w-[192px]"></div>
+            <p class="text-[11px] text-slate-500 mt-3 text-center font-mono break-all" id="qrTokenText">havola...</p>
+          </div>
+
+          <div class="space-y-2.5 mt-auto no-print">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Telegram bot username (ixtiyoriy)</label>
+              <input id="qrBotUsernameInput" type="text" placeholder="Masalan: mening_keldi_ketdi_bot" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <p class="text-[11px] text-slate-400 mt-1">Bot username yozsangiz QR doimiy <code>?start=keldi_ketdi</code> havolasini beradi; bo‘sh qolsa shu sahifa havolasini beradi.</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button id="printQrBtn" type="button" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition">🖨 QR kodni chop etish</button>
+              <button id="copyQrLinkBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold transition">📋 Nusxalash</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lokatsiya (GPS) sozlamalari -->
+        <div id="qrSettingsCard" class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-5 border border-slate-200/70 dark:border-slate-800 flex flex-col">
+          <div class="flex items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Lokatsiya (GPS) nazorati</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Faqat ishxona radiusidagi ishchilar belgilashini qabul qilish</p>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0 mt-1">
+              <input id="gpsEnabledToggle" type="checkbox" class="sr-only peer" checked />
+              <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all relative peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+
+          <form id="gpsSettingsForm" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kenglik (Latitude)</label>
+                <input id="officeLatInput" type="number" step="any" placeholder="41.0011" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Uzunlik (Longitude)</label>
+                <input id="officeLngInput" type="number" step="any" placeholder="71.6683" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Ruxsat etilgan radius (metr)</label>
+              <input id="officeRadiusInput" type="number" min="10" max="5000" step="10" value="100" class="w-full px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums" />
+            </div>
+
+            <div class="flex gap-2 flex-wrap pt-1">
+              <button id="useCurrentLocBtn" type="button" class="flex-1 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold transition">📍 Hozirgi joyimni ishxona qilib olish</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">Saqlash</button>
+            </div>
+          </form>
+
+          <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Mening joylashuvimni tekshirish</span>
+              <button id="testGpsBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">Tekshirish</button>
+            </div>
+            <div id="gpsTestResult" class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-3 text-xs text-slate-600 dark:text-slate-300">
+              “Tekshirish” tugmasini bosing — ishxonadan necha metr masofada ekanligingizni ko‘rsatadi.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-TAB: TO'LIQ TARIX -->
+    <section id="view-history" class="hidden">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-4 sm:p-5 border border-slate-200/70 dark:border-slate-800 mb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">To‘liq keldi-ketdi tarixi</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Barcha sanalar bo‘yicha saqlangan yozuvlar</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="historyDateFilter" type="date" class="px-3 py-2 text-xs sm:text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="clearHistoryDateBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300">Hammasi</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-3 font-semibold rounded-tl-xl">Sana</th>
+                <th class="py-3 px-3 font-semibold">Ism-Familiya</th>
+                <th class="py-3 px-3 font-semibold">Kelgan</th>
+                <th class="py-3 px-3 font-semibold">Ketgan</th>
+                <th class="py-3 px-3 font-semibold text-right">Kechikish</th>
+                <th class="py-3 px-3 font-semibold text-right">Ishlagan</th>
+                <th class="py-3 px-3 font-semibold text-right rounded-tr-xl">Holat</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2">
+        <button id="resetTodayBtn" type="button" class="text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-semibold px-3.5 py-2 rounded-xl transition">
+          Bugungi belgilashlarni tozalash
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Ishchi qo'shish modali -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Yangi ishchi qo‘shish</h3>
+        <button id="closeAddModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+      <form id="addEmployeeForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ism va familiya *</label>
+          <input id="empNameInput" required type="text" placeholder="Masalan: Jahongir Qodirov" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Lavozimi / bo‘lim</label>
+          <input id="empRoleInput" type="text" placeholder="Masalan: Usta, Sotuvchi, Haydovchi" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Telefon raqam</label>
+          <input id="empPhoneInput" type="tel" placeholder="+998 90 123 45 67" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="cancelAddModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Bekor qilish</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sozlamalar modali -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Ish vaqti sozlamasi</h3>
+        <button id="closeSettingsModalBtn" type="button" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+      <form id="settingsForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Ish boshlanish vaqti (kechikish shundan hisoblanadi)</label>
+          <input id="workStartInput" type="time" required class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelSettingsModalBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Yopish</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast xabar -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-2xl"></div>
+
+  <script>
+    const STORAGE_KEY = 'ishchilar_keldi_ketdi_v2';
+    const THEME_KEY = 'keldi_ketdi_theme_v1';
+    const AVATAR_GRADIENTS = [
+      'from-indigo-500 to-sky-500',
+      'from-emerald-500 to-teal-500',
+      'from-violet-500 to-fuchsia-500',
+      'from-amber-500 to-orange-500',
+      'from-rose-500 to-pink-500',
+      'from-cyan-500 to-blue-500'
+    ];
+
+    function getUzNow() {
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      return new Date(utcMs + 5 * 3600000);
+    }
+
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatDate(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function formatMonth(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    }
+
+    function formatTime(d) {
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function addDays(dateObj, delta) {
+      const d = new Date(dateObj.getTime());
+      d.setDate(d.getDate() + delta);
+      return d;
+    }
+
+    function calcLateMinutes(checkInHHMM, startHHMM) {
+      if (!checkInHHMM || !startHHMM) return 0;
+      const [ih, im] = checkInHHMM.split(':').map(Number);
+      const [sh, sm] = startHHMM.split(':').map(Number);
+      return Math.max(0, (ih * 60 + im) - (sh * 60 + sm));
+    }
+
+    function calcWorkedMinutes(inHHMM, outHHMM) {
+      if (!inHHMM || !outHHMM) return 0;
+      const [ih, im] = inHHMM.split(':').map(Number);
+      const [oh, om] = outHHMM.split(':').map(Number);
+      return Math.max(0, (oh * 60 + om) - (ih * 60 + im));
+    }
+
+    function formatDuration(min) {
+      if (!min || min <= 0) return '0 daq';
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      if (h && m) return `${h} s ${m} daq`;
+      if (h) return `${h} soat`;
+      return `${m} daq`;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return (parts[0] || '?').slice(0, 2).toUpperCase();
+    }
+
+    function getAvatarGrad(id) {
+      let sum = 0;
+      for (const ch of String(id || '')) sum += ch.charCodeAt(0);
+      return AVATAR_GRADIENTS[sum % AVATAR_GRADIENTS.length];
+    }
+
+    function DEFAULT_STATE() {
+      const now = getUzNow();
+      const today = formatDate(now);
+      const d1 = formatDate(addDays(now, -1));
+      const d2 = formatDate(addDays(now, -2));
+      const d3 = formatDate(addDays(now, -3));
+      const records = {};
+      const seed = [
+        [today, 'e1', '08:52', null],
+        [today, 'e2', '09:18', null],
+        [today, 'e3', '08:58', '13:05'],
+        [d1, 'e1', '08:55', '18:02'],
+        [d1, 'e2', '09:05', '18:10'],
+        [d1, 'e3', '08:50', '17:55'],
+        [d1, 'e4', '08:48', '18:20'],
+        [d1, 'e5', '09:00', '18:00'],
+        [d2, 'e1', '08:59', '18:05'],
+        [d2, 'e2', '09:22', '18:00'],
+        [d2, 'e4', '08:50', '18:15'],
+        [d2, 'e5', '08:57', '17:58'],
+        [d3, 'e1', '08:46', '18:00'],
+        [d3, 'e3', '09:12', '18:10'],
+        [d3, 'e4', '08:54', '18:00'],
+        [d3, 'e5', '08:51', '18:02']
+      ];
+      for (const [dt, empId, ci, co] of seed) {
+        if (dt.slice(0, 7) === formatMonth(now)) {
+          records[`${dt}_${empId}`] = { date: dt, empId, checkIn: ci, checkOut: co };
+        }
+      }
+      return {
+        workStart: '09:00',
+        gps: {
+          enabled: true,
+          lat: 41.0011,
+          lng: 71.6683,
+          radius: 100
+        },
+        botUsername: '',
+        employees: [
+          { id: 'e1', name: 'Azizbek Karimov', role: 'Usta', phone: '+998 90 123 45 67' },
+          { id: 'e2', name: 'Dilshod Tursunov', role: 'Omborchi', phone: '+998 91 234 56 78' },
+          { id: 'e3', name: 'Madina Rahimova', role: 'Sotuvchi', phone: '+998 93 345 67 89' },
+          { id: 'e4', name: 'Sardor Alimov', role: 'Haydovchi', phone: '+998 94 456 78 90' },
+          { id: 'e5', name: 'Nodira Yusupova', role: 'Hisobchi', phone: '+998 97 567 89 01' }
+        ],
+        records
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('ishchilar_keldi_ketdi_v1');
+        if (!raw) return DEFAULT_STATE();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.employees) || typeof parsed.records !== 'object') {
+          return DEFAULT_STATE();
+        }
+        if (!parsed.gps) parsed.gps = { enabled: true, lat: 41.0011, lng: 71.6683, radius: 100 };
+        if (typeof parsed.botUsername !== 'string') parsed.botUsername = '';
+        return parsed;
+      } catch (e) {
+        return DEFAULT_STATE();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // localStorage cheklangan bo'lsa jim davom etamiz
+      }
+    }
+
+    let state = loadState();
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let activeTab = 'today';
+    let monthlyChartInstance = null;
+
+    // Tungi/kunduzgi rejim
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
+      if (activeTab === 'monthly') renderMonthlyReport();
+    }
+
+    (function initTheme() {
+      let saved = 'light';
+      try { saved = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
+      applyTheme(saved === 'dark');
+    })();
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    function getStatus(empId, dateStr) {
+      const rec = state.records[`${dateStr}_${empId}`];
+      if (!rec || !rec.checkIn) {
+        return { type: 'absent', label: "Yo‘q", checkIn: null, checkOut: null, late: 0, worked: 0 };
+      }
+      const late = calcLateMinutes(rec.checkIn, state.workStart);
+      if (rec.checkOut) {
+        return {
+          type: 'left',
+          label: 'Ketgan',
+          checkIn: rec.checkIn,
+          checkOut: rec.checkOut,
+          late,
+          worked: calcWorkedMinutes(rec.checkIn, rec.checkOut),
+          dist: rec.dist ?? null
+        };
+      }
+      return {
+        type: 'present',
+        label: 'Bor (Ishda)',
+        checkIn: rec.checkIn,
+        checkOut: null,
+        late,
+        worked: 0,
+        dist: rec.dist ?? null
+      };
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('toast-anim');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Nusxalab bo‘lmadi');
+      }
+      ta.remove();
+    }
+
+    function downloadCsv(filename, rows) {
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => {
+        const s = String(v ?? '');
+        return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(';')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`${filename} yuklab olindi`);
+    }
+
+    function updateClock() {
+      const d = getUzNow();
+      document.getElementById('liveDate').textContent = formatDate(d);
+      document.getElementById('liveClock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function renderStats(today) {
+      let present = 0, left = 0, absent = 0, late = 0;
+      for (const emp of state.employees) {
+        const st = getStatus(emp.id, today);
+        if (st.type === 'present') present++;
+        else if (st.type === 'left') left++;
+        else absent++;
+        if (st.late > 0) late++;
+      }
+      document.getElementById('statTotal').textContent = state.employees.length;
+      document.getElementById('statPresent').textContent = present;
+      document.getElementById('statLeft').textContent = left;
+      document.getElementById('statAbsent').textContent = absent;
+      document.getElementById('statLate').textContent = late;
+      document.getElementById('workStartLabel').textContent = state.workStart;
+    }
+
+    function renderEmployeeList() {
+      const today = formatDate(getUzNow());
+      renderStats(today);
+
+      const listEl = document.getElementById('employeeList');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = state.employees.filter(emp => {
+        const st = getStatus(emp.id, today);
+        if (activeFilter === 'present' && st.type !== 'present') return false;
+        if (activeFilter === 'left' && st.type !== 'left') return false;
+        if (activeFilter === 'absent' && st.type !== 'absent') return false;
+        if (activeFilter === 'late' && st.late <= 0) return false;
+        if (q) {
+          const hay = `${emp.name} ${emp.role || ''} ${emp.phone || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-10 text-center border border-slate-200/70 dark:border-slate-800">
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Ishchi topilmadi.</p>
+            <p class="text-xs text-slate-400 mt-1">Filtrni o‘zgartiring yoki yangi ishchi qo‘shing.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(emp => {
+        const st = getStatus(emp.id, today);
+        let badgeCls = 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+        if (st.type === 'present') badgeCls = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300';
+        else if (st.type === 'left') badgeCls = 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300';
+
+        const timeInfo = st.type === 'absent'
+          ? 'Bugun hali kelmagan'
+          : st.type === 'present'
+            ? `Kelgan: <b class="text-slate-900 dark:text-white">${st.checkIn}</b>`
+            : `Kelgan: <b class="text-slate-900 dark:text-white">${st.checkIn}</b> → Ketgan: <b class="text-slate-900 dark:text-white">${st.checkOut}</b> (${formatDuration(st.worked)})`;
+
+        const lateBadge = st.late > 0
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 text-[11px] font-semibold">Kech ${st.late} daq</span>`
+          : '';
+
+        const primaryBtn = st.type === 'absent'
+          ? `<button data-action="checkin" data-id="${emp.id}" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap shadow-sm">✅ Keldi</button>`
+          : st.type === 'present'
+            ? `<button data-action="checkout" data-id="${emp.id}" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap shadow-sm">🚪 Ketdi</button>`
+            : `<button data-action="undo" data-id="${emp.id}" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition whitespace-nowrap">↩️ Qaytarish</button>`;
+
+        const undoBtn = st.type === 'present'
+          ? `<button data-action="undo" data-id="${emp.id}" type="button" title="Bekor qilish" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs transition">↩️</button>`
+          : '';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl soft-card p-3.5 sm:p-4 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${getAvatarGrad(emp.id)} text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+                ${escapeHtml(getInitials(emp.name))}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">${escapeHtml(emp.name)}</h3>
+                  <span class="px-2.5 py-0.5 rounded-full ${badgeCls} text-[11px] font-semibold">${st.label}</span>
+                  ${lateBadge}
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                  ${emp.role ? `<span class="font-medium text-slate-600 dark:text-slate-300">${escapeHtml(emp.role)}</span><span class="text-slate-300 dark:text-slate-600">•</span>` : ''}
+                  ${emp.phone ? `<span>${escapeHtml(emp.phone)}</span><span class="text-slate-300 dark:text-slate-600">•</span>` : ''}
+                  <span>${timeInfo}</span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 justify-end">
+              ${primaryBtn}
+              ${undoBtn}
+              <button data-action="delete" data-id="${emp.id}" type="button" title="Ishchini o‘chirish" class="p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/60 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 2-TAB: KUNLIK HISOBOT (Har bir ishchining ism-familiyasi to'liq ko'rinadi)
+    function buildDailyRows(dateStr) {
+      return state.employees.map(emp => ({
+        emp,
+        st: getStatus(emp.id, dateStr)
+      }));
+    }
+
+    function renderDailyReport() {
+      const dateInput = document.getElementById('dailyDateInput');
+      if (!dateInput.value) dateInput.value = formatDate(getUzNow());
+      const dateStr = dateInput.value;
+      const rows = buildDailyRows(dateStr);
+
+      let present = 0, left = 0, absent = 0, lateCount = 0;
+      for (const { st } of rows) {
+        if (st.type === 'present') present++;
+        else if (st.type === 'left') left++;
+        else absent++;
+        if (st.late > 0) lateCount++;
+      }
+
+      document.getElementById('dailySummaryBar').innerHTML = `
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-200/60 dark:border-slate-700/60">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Jami ishchi</p>
+          <p class="text-lg font-bold tabular-nums">${rows.length}</p>
+        </div>
+        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-3 border border-emerald-200/60 dark:border-emerald-900/50">
+          <p class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">Bor (Ishda)</p>
+          <p class="text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">${present}</p>
+        </div>
+        <div class="rounded-xl bg-sky-50 dark:bg-sky-950/40 p-3 border border-sky-200/60 dark:border-sky-900/50">
+          <p class="text-[11px] text-sky-700 dark:text-sky-400 font-medium">Ketgan</p>
+          <p class="text-lg font-bold text-sky-700 dark:text-sky-400 tabular-nums">${left}</p>
+        </div>
+        <div class="rounded-xl bg-rose-50 dark:bg-rose-950/40 p-3 border border-rose-200/60 dark:border-rose-900/50">
+          <p class="text-[11px] text-rose-700 dark:text-rose-400 font-medium">Yo‘q / Kechikkan</p>
+          <p class="text-lg font-bold text-rose-700 dark:text-rose-400 tabular-nums">${absent} <span class="text-xs font-semibold text-amber-600 dark:text-amber-400">/ ${lateCount} kech</span></p>
+        </div>
+      `;
+
+      const tbody = document.getElementById('dailyTableBody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Hozircha ishchilar qo‘shilmagan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(({ emp, st }, idx) => {
+        const statusCls = st.type === 'present'
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+          : st.type === 'left'
+            ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+            : 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-3 px-3 text-slate-400 tabular-nums">${idx + 1}</td>
+            <td class="py-3 px-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(emp.name)}</td>
+            <td class="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(emp.role || '—')}</td>
+            <td class="py-3 px-3 text-slate-500 dark:text-slate-400 whitespace-nowrap tabular-nums">${escapeHtml(emp.phone || '—')}</td>
+            <td class="py-3 px-3 font-semibold tabular-nums">${st.checkIn || '—'}</td>
+            <td class="py-3 px-3 font-semibold tabular-nums">${st.checkOut || '—'}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${st.late > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${st.late > 0 ? `${st.late} daq` : '—'}</td>
+            <td class="py-3 px-3 text-right tabular-nums">${st.worked > 0 ? formatDuration(st.worked) : '—'}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-xs text-slate-500 dark:text-slate-400">${st.dist !== null ? `${Math.round(st.dist)} m` : '—'}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusCls}">${st.label}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function buildDailySummaryText(dateStr) {
+      const rows = buildDailyRows(dateStr);
+      const present = [], left = [], absent = [];
+      for (const { emp, st } of rows) {
+        if (st.type === 'present') {
+          present.push(`• ${emp.name} — ${st.checkIn}${st.late > 0 ? ` (kech ${st.late} daq)` : ''}`);
+        } else if (st.type === 'left') {
+          left.push(`• ${emp.name} — ${st.checkIn}→${st.checkOut} (${formatDuration(st.worked)})`);
+        } else {
+          absent.push(`• ${emp.name}`);
+        }
+      }
+      return [
+        `📊 Kunlik davomat hisoboti (${dateStr})`,
+        `Jami: ${rows.length} | Bor: ${present.length} | Ketgan: ${left.length} | Yo'q: ${absent.length}`,
+        '',
+        '🟢 Hozir ishda:',
+        present.length ? present.join('\n') : '—',
+        '',
+        '🔵 Ketgan:',
+        left.length ? left.join('\n') : '—',
+        '',
+        "🔴 Kelmagan (Yo'q):",
+        absent.length ? absent.join('\n') : '—'
+      ].join('\n');
+    }
+
+    // 3-TAB: OYLIK HISOBOT
+    function computeMonthlyStats(monthStr) {
+      const activeDatesSet = new Set();
+      Object.values(state.records).forEach(r => {
+        if (r.date && r.date.startsWith(monthStr) && r.checkIn) {
+          activeDatesSet.add(r.date);
+        }
+      });
+      const trackedDays = activeDatesSet.size;
+
+      const items = state.employees.map(emp => {
+        let presentDays = 0, lateDays = 0, totalLateMin = 0, totalWorkedMin = 0;
+        for (const dt of activeDatesSet) {
+          const rec = state.records[`${dt}_${emp.id}`];
+          if (rec && rec.checkIn) {
+            presentDays++;
+            const l = calcLateMinutes(rec.checkIn, state.workStart);
+            if (l > 0) {
+              lateDays++;
+              totalLateMin += l;
+            }
+            if (rec.checkOut) {
+              totalWorkedMin += calcWorkedMinutes(rec.checkIn, rec.checkOut);
+            }
+          }
+        }
+        const absentDays = Math.max(0, trackedDays - presentDays);
+        const pct = trackedDays > 0 ? Math.round((presentDays / trackedDays) * 100) : 0;
+        return { emp, presentDays, absentDays, lateDays, totalLateMin, totalWorkedMin, pct };
+      });
+
+      return { trackedDays, items };
+    }
+
+    function renderMonthlyReport() {
+      const monthInput = document.getElementById('monthlyInput');
+      if (!monthInput.value) monthInput.value = formatMonth(getUzNow());
+      const monthStr = monthInput.value;
+      const { trackedDays, items } = computeMonthlyStats(monthStr);
+
+      const totalHours = (items.reduce((s, x) => s + x.totalWorkedMin, 0) / 60).toFixed(1);
+      const totalLateCount = items.reduce((s, x) => s + x.lateDays, 0);
+      const avgPct = items.length ? Math.round(items.reduce((s, x) => s + x.pct, 0) / items.length) : 0;
+
+      document.getElementById('monthlyKpis').innerHTML = `
+        <div class="rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 p-3.5 border border-indigo-200/70 dark:border-indigo-900/50">
+          <p class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-400">Qayd etilgan ish kunlari</p>
+          <p class="text-2xl font-extrabold text-indigo-700 dark:text-indigo-300 mt-1 tabular-nums">${trackedDays} kun</p>
+        </div>
+        <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 p-3.5 border border-emerald-200/70 dark:border-emerald-900/50">
+          <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">O‘rtacha davomat</p>
+          <p class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums">${avgPct}%</p>
+        </div>
+        <div class="rounded-2xl bg-sky-50 dark:bg-sky-950/40 p-3.5 border border-sky-200/70 dark:border-sky-900/50">
+          <p class="text-[11px] font-semibold text-sky-700 dark:text-sky-400">Jami ishlagan vaqt</p>
+          <p class="text-2xl font-extrabold text-sky-700 dark:text-sky-300 mt-1 tabular-nums">${totalHours} soat</p>
+        </div>
+        <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/40 p-3.5 border border-amber-200/70 dark:border-amber-900/50">
+          <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">Jami kechikishlar</p>
+          <p class="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1 tabular-nums">${totalLateCount} marta</p>
+        </div>
+      `;
+
+      document.getElementById('monthlyChartSubtitle').textContent = `${monthStr} oyi (${trackedDays} ish kuni)`;
+
+      const tbody = document.getElementById('monthlyTableBody');
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Hozircha ishchilar yo‘q.</td></tr>`;
+      } else {
+        tbody.innerHTML = items.map((x, idx) => {
+          const barColor = x.pct >= 85 ? 'bg-emerald-500' : x.pct >= 60 ? 'bg-amber-500' : 'bg-rose-500';
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+              <td class="py-3 px-3 text-slate-400 tabular-nums">${idx + 1}</td>
+              <td class="py-3 px-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(x.emp.name)}</td>
+              <td class="py-3 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(x.emp.role || '—')}</td>
+              <td class="py-3 px-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">${x.presentDays}</td>
+              <td class="py-3 px-3 text-right font-semibold ${x.absentDays > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'} tabular-nums">${x.absentDays}</td>
+              <td class="py-3 px-3 text-right ${x.lateDays > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'} tabular-nums">${x.lateDays}</td>
+              <td class="py-3 px-3 text-right tabular-nums text-slate-600 dark:text-slate-300">${x.totalLateMin > 0 ? `${x.totalLateMin} daq` : '—'}</td>
+              <td class="py-3 px-3 text-right font-semibold tabular-nums">${formatDuration(x.totalWorkedMin)}</td>
+              <td class="py-3 px-3 min-w-[130px]">
+                <div class="flex items-center gap-2">
+                  <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full ${barColor} rounded-full" style="width:${x.pct}%"></div>
+                  </div>
+                  <span class="text-xs font-bold tabular-nums w-9 text-right">${x.pct}%</span>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Chart.js grafik
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(148,163,184,0.25)';
+      const ctx = document.getElementById('monthlyChart').getContext('2d');
+
+      if (monthlyChartInstance) {
+        monthlyChartInstance.destroy();
+      }
+      monthlyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: items.map(x => x.emp.name),
+          datasets: [
+            {
+              label: 'Ishlagan soat',
+              data: items.map(x => Number((x.totalWorkedMin / 60).toFixed(1))),
+              backgroundColor: 'rgba(99, 102, 241, 0.85)',
+              borderRadius: 8,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Kelgan kun',
+              data: items.map(x => x.presentDays),
+              backgroundColor: 'rgba(16, 185, 129, 0.85)',
+              borderRadius: 8,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: {
+              position: 'left',
+              beginAtZero: true,
+              title: { display: true, text: 'Soat', color: textColor, font: { size: 11 } },
+              ticks: { color: textColor },
+              grid: { color: gridColor }
+            },
+            y1: {
+              position: 'right',
+              beginAtZero: true,
+              title: { display: true, text: 'Kun', color: textColor, font: { size: 11 } },
+              ticks: { color: textColor, stepSize: 1 },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // 4-TAB: TO'LIQ TARIX
+    function renderHistory() {
+      const dateFilter = document.getElementById('historyDateFilter').value;
+      const tbody = document.getElementById('historyTableBody');
+      const empMap = Object.fromEntries(state.employees.map(e => [e.id, e]));
+
+      const rows = Object.values(state.records)
+        .filter(r => !dateFilter || r.date === dateFilter)
+        .sort((a, b) => (b.date + (b.checkIn || '')).localeCompare(a.date + (a.checkIn || '')));
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Hozircha yozuvlar yo‘q.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const emp = empMap[r.empId];
+        const name = emp ? emp.name : "O‘chirilgan ishchi";
+        const late = calcLateMinutes(r.checkIn, state.workStart);
+        const worked = r.checkOut ? calcWorkedMinutes(r.checkIn, r.checkOut) : 0;
+        const statusText = r.checkOut ? 'Ketgan' : (r.checkIn ? 'Bor (Ishda)' : "Yo‘q");
+        const statusCls = r.checkOut ? 'text-sky-600 dark:text-sky-400' : (r.checkIn ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400');
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+            <td class="py-3 px-3 tabular-nums whitespace-nowrap text-slate-600 dark:text-slate-300">${escapeHtml(r.date)}</td>
+            <td class="py-3 px-3 font-bold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(name)}</td>
+            <td class="py-3 px-3 tabular-nums font-medium">${r.checkIn || '—'}</td>
+            <td class="py-3 px-3 tabular-nums font-medium">${r.checkOut || '—'}</td>
+            <td class="py-3 px-3 text-right tabular-nums ${late > 0 ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${late > 0 ? `${late} daq` : '—'}</td>
+            <td class="py-3 px-3 text-right tabular-nums">${worked > 0 ? formatDuration(worked) : '—'}</td>
+            <td class="py-3 px-3 text-right font-semibold ${statusCls} whitespace-nowrap">${statusText}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function refreshAll() {
+      syncGpsForm();
+    renderEmployeeList();
+      if (activeTab === 'daily') renderDailyReport();
+      if (activeTab === 'monthly') renderMonthlyReport();
+      if (activeTab === 'history') renderHistory();
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = deg => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateGpsBanner() {
+      const banner = document.getElementById('gpsBanner');
+      const txt = document.getElementById('gpsBannerText');
+      if (!banner || !txt) return;
+      if (state.gps.enabled) {
+        banner.className = 'mb-3 rounded-2xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-2 flex-wrap border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200/70 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-300';
+        txt.innerHTML = `<b>Lokatsiya tekshiruvi yoqilgan:</b> radius ${state.gps.radius} m (${Number(state.gps.lat).toFixed(4)}, ${Number(state.gps.lng).toFixed(4)}).`;
+      } else {
+        banner.className = 'mb-3 rounded-2xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-2 flex-wrap border bg-amber-50 dark:bg-amber-950/40 border-amber-200/70 dark:border-amber-900/60 text-amber-800 dark:text-amber-300';
+        txt.innerHTML = `<b>Lokatsiya tekshiruvi o‘chirilgan:</b> belgilash joylashuvsiz qabul qilinadi.`;
+      }
+    }
+
+    function verifyLocation(onOk) {
+      if (!state.gps.enabled) {
+        onOk(null);
+        return;
+      }
+      if (!navigator.geolocation) {
+        showToast("Brauzeringiz lokatsiyani qo‘llab-quvvatlamaydi. QR & Lokatsiya bo‘limidan o‘chirib sinang.");
+        return;
+      }
+      showToast('📍 Lokatsiya tekshirilmoqda...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const dist = haversineMeters(
+            pos.coords.latitude,
+            pos.coords.longitude,
+            Number(state.gps.lat),
+            Number(state.gps.lng)
+          );
+          if (dist <= Number(state.gps.radius)) {
+            onOk(dist);
+          } else {
+            showToast(`❌ Ishxonadan ${Math.round(dist)} m uzoqdasiz! Ruxsat etilgan: ${state.gps.radius} m`);
+          }
+        },
+        () => {
+          showToast("❌ Lokatsiya olinmadi! Ruxsat bering yoki QR & Lokatsiya bo‘limida tekshiruvni o‘chiring.");
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    }
+
+    // Event delegation: Bugungi davomat tugmalari
+    document.getElementById('employeeList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const empId = btn.dataset.id;
+      const today = formatDate(getUzNow());
+      const time = formatTime(getUzNow());
+      const key = `${today}_${empId}`;
+      const emp = state.employees.find(x => x.id === empId);
+
+      if (action === 'checkin') {
+        verifyLocation((dist) => {
+          state.records[key] = { date: today, empId, checkIn: time, checkOut: null, dist: dist !== null ? Math.round(dist) : null };
+          saveState();
+          refreshAll();
+          const late = calcLateMinutes(time, state.workStart);
+          const distTxt = dist !== null ? `, ${Math.round(dist)} m` : '';
+          showToast(`✅ ${emp ? emp.name : ''} — keldi (${time}${distTxt})${late > 0 ? `, kech ${late} daq` : ''}`);
+        });
+      } else if (action === 'checkout') {
+        verifyLocation((dist) => {
+          if (state.records[key]) {
+            state.records[key].checkOut = time;
+            if (dist !== null) state.records[key].dist = Math.round(dist);
+            saveState();
+            refreshAll();
+            showToast(`🚪 ${emp ? emp.name : ''} — ketdi (${time})`);
+          }
+        });
+      } else if (action === 'undo') {
+        delete state.records[key];
+        saveState();
+        refreshAll();
+        showToast(`${emp ? emp.name : ''} — bugungi yozuv bekor qilindi`);
+      } else if (action === 'delete') {
+        state.employees = state.employees.filter(x => x.id !== empId);
+        saveState();
+        refreshAll();
+        showToast(`${emp ? emp.name : 'Ishchi'} ro‘yxatdan o‘chirildi`);
+      }
+    });
+
+    // Filtrlar
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        });
+        btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition';
+        renderEmployeeList();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderEmployeeList();
+    });
+
+    // Tab almashtirish
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const isActive = b.dataset.tab === tab;
+        b.className = isActive
+          ? 'tab-btn flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-indigo-600 text-white shadow-sm'
+          : 'tab-btn flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+      ['today', 'daily', 'monthly', 'qr', 'history'].forEach(id => {
+        document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+      });
+      if (tab === 'daily') renderDailyReport();
+      if (tab === 'monthly') renderMonthlyReport();
+      if (tab === 'qr') { syncGpsForm(); ensureQrTimer(); }
+      if (tab === 'history') renderHistory();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('dailyDateInput').addEventListener('change', renderDailyReport);
+    document.getElementById('monthlyInput').addEventListener('change', renderMonthlyReport);
+    document.getElementById('historyDateFilter').addEventListener('change', renderHistory);
+    document.getElementById('clearHistoryDateBtn').addEventListener('click', () => {
+      document.getElementById('historyDateFilter').value = '';
+      renderHistory();
+    });
+
+    // Nusxalash & Eksport
+    document.getElementById('copySummaryBtn').addEventListener('click', () => {
+      copyText(buildDailySummaryText(formatDate(getUzNow())), 'Bugungi ro‘yxat nusxalandi');
+    });
+    document.getElementById('dailyCopyBtn').addEventListener('click', () => {
+      const dt = document.getElementById('dailyDateInput').value || formatDate(getUzNow());
+      copyText(buildDailySummaryText(dt), `${dt} hisoboti nusxalandi`);
+    });
+    document.getElementById('dailyCsvBtn').addEventListener('click', () => {
+      const dt = document.getElementById('dailyDateInput').value || formatDate(getUzNow());
+      const rows = [['Sana', 'Ism-Familiya', 'Lavozim', 'Telefon', 'Kelgan', 'Ketgan', 'Kechikish (daq)', 'Ishlagan (daq)', 'Holat']];
+      for (const { emp, st } of buildDailyRows(dt)) {
+        rows.push([dt, emp.name, emp.role || '', emp.phone || '', st.checkIn || '', st.checkOut || '', st.late, st.worked, st.label]);
+      }
+      downloadCsv(`kunlik_hisobot_${dt}.csv`, rows);
+    });
+
+    document.getElementById('monthlyCopyBtn').addEventListener('click', () => {
+      const monthStr = document.getElementById('monthlyInput').value || formatMonth(getUzNow());
+      const { trackedDays, items } = computeMonthlyStats(monthStr);
+      const lines = [
+        `📅 Oylik davomat hisoboti (${monthStr})`,
+        `Qayd etilgan ish kunlari: ${trackedDays} kun`,
+        ''
+      ];
+      items.forEach((x, i) => {
+        lines.push(`${i + 1}. ${x.emp.name} — ${x.presentDays} kun bor, ${x.absentDays} kun yo'q, ${x.lateDays} marta kech, ${formatDuration(x.totalWorkedMin)} (${x.pct}%)`);
+      });
+      copyText(lines.join('\n'), `${monthStr} oylik hisoboti nusxalandi`);
+    });
+
+    document.getElementById('monthlyCsvBtn').addEventListener('click', () => {
+      const monthStr = document.getElementById('monthlyInput').value || formatMonth(getUzNow());
+      const { items } = computeMonthlyStats(monthStr);
+      const rows = [['Oy', 'Ism-Familiya', 'Lavozim', 'Kelgan kun', "Yo'q kun", 'Kechikkan kun', 'Jami kechikish (daq)', 'Jami ishlagan (daq)', 'Davomat (%)']];
+      for (const x of items) {
+        rows.push([monthStr, x.emp.name, x.emp.role || '', x.presentDays, x.absentDays, x.lateDays, x.totalLateMin, x.totalWorkedMin, x.pct]);
+      }
+      downloadCsv(`oylik_hisobot_${monthStr}.csv`, rows);
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const empMap = Object.fromEntries(state.employees.map(e => [e.id, e]));
+      const rows = [['Sana', 'Ism-Familiya', 'Lavozim', 'Telefon', 'Kelgan', 'Ketgan', 'Kechikish (daq)', 'Ishlagan (daq)', 'Holat']];
+      Object.values(state.records).sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+        const emp = empMap[r.empId] || { name: "O‘chirilgan", role: '', phone: '' };
+        const late = calcLateMinutes(r.checkIn, state.workStart);
+        const worked = r.checkOut ? calcWorkedMinutes(r.checkIn, r.checkOut) : 0;
+        const status = r.checkOut ? 'Ketgan' : (r.checkIn ? 'Bor (Ishda)' : "Yo'q");
+        rows.push([r.date, emp.name, emp.role || '', emp.phone || '', r.checkIn || '', r.checkOut || '', late, worked, status]);
+      });
+      downloadCsv(`keldi_ketdi_toliq_${formatDate(getUzNow())}.csv`, rows);
+    });
+
+    // Modallar
+    const addModal = document.getElementById('addModal');
+    function openAddModal() {
+      addModal.classList.remove('hidden');
+      addModal.classList.add('flex');
+      document.getElementById('empNameInput').focus();
+    }
+    function closeAddModal() {
+      addModal.classList.add('hidden');
+      addModal.classList.remove('flex');
+      document.getElementById('addEmployeeForm').reset();
+    }
+    document.getElementById('openAddModalBtn').addEventListener('click', openAddModal);
+    document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('cancelAddModalBtn').addEventListener('click', closeAddModal);
+    document.getElementById('addEmployeeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('empNameInput').value.trim();
+      const role = document.getElementById('empRoleInput').value.trim();
+      const phone = document.getElementById('empPhoneInput').value.trim();
+      if (!name) return;
+      state.employees.push({ id: 'e' + Date.now(), name, role, phone });
+      saveState();
+      closeAddModal();
+      refreshAll();
+      showToast(`${name} qo‘shildi`);
+    });
+
+    const settingsModal = document.getElementById('settingsModal');
+    function openSettingsModal() {
+      document.getElementById('workStartInput').value = state.workStart;
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+    function closeSettingsModal() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+    document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+    document.getElementById('closeSettingsModalBtn').addEventListener('click', closeSettingsModal);
+    document.getElementById('cancelSettingsModalBtn').addEventListener('click', closeSettingsModal);
+    document.getElementById('settingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.workStart = document.getElementById('workStartInput').value || '09:00';
+      saveState();
+      closeSettingsModal();
+      refreshAll();
+      showToast(`Ish boshlanish vaqti: ${state.workStart}`);
+    });
+
+    document.getElementById('resetTodayBtn').addEventListener('click', () => {
+      const today = formatDate(getUzNow());
+      Object.keys(state.records).forEach(k => {
+        if (k.startsWith(today + '_')) delete state.records[k];
+      });
+      saveState();
+      refreshAll();
+      showToast('Bugungi belgilashlar tozalandi');
+    });
+
+    // Doimiy (bir xil) QR kod generator
+    let currentQrUrl = '';
+
+    function buildQrUrl() {
+      const botUser = (state.botUsername || '').trim().replace(/^@/, '');
+      if (botUser) {
+        return `https://t.me/${botUser}?start=keldi_ketdi`;
+      }
+      const base = window.location.href.split('?')[0].split('#')[0];
+      return `${base}?mode=keldi_ketdi`;
+    }
+
+    function renderQrCode() {
+      currentQrUrl = buildQrUrl();
+      document.getElementById('qrTokenText').textContent = currentQrUrl;
+
+      const box = document.getElementById('qrcodeBox');
+      box.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(box, {
+          text: currentQrUrl,
+          width: 192,
+          height: 192,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } else {
+        box.innerHTML = '<p class="text-xs text-rose-500 text-center">QR kutubxonasi yuklanmadi (internet kerak).</p>';
+      }
+    }
+
+    function ensureQrTimer() {
+      renderQrCode();
+    }
+
+    function syncGpsForm() {
+      document.getElementById('gpsEnabledToggle').checked = !!state.gps.enabled;
+      document.getElementById('officeLatInput').value = state.gps.lat;
+      document.getElementById('officeLngInput').value = state.gps.lng;
+      document.getElementById('officeRadiusInput').value = state.gps.radius;
+      document.getElementById('qrBotUsernameInput').value = state.botUsername || '';
+      updateGpsBanner();
+    }
+
+    document.getElementById('goToGpsSettingsBtn').addEventListener('click', () => switchTab('qr'));
+    document.getElementById('printQrBtn').addEventListener('click', () => {
+      window.print();
+    });
+    document.getElementById('dailyPrintBtn').addEventListener('click', () => {
+      window.print();
+    });
+    document.getElementById('monthlyPrintBtn').addEventListener('click', () => {
+      window.print();
+    });
+    document.getElementById('copyQrLinkBtn').addEventListener('click', () => {
+      if (!currentQrUrl) renderQrCode();
+      copyText(currentQrUrl, 'QR havola nusxalandi');
+    });
+    document.getElementById('qrBotUsernameInput').addEventListener('change', (e) => {
+      state.botUsername = e.target.value.trim();
+      saveState();
+      renderQrCode();
+    });
+
+    document.getElementById('gpsEnabledToggle').addEventListener('change', (e) => {
+      state.gps.enabled = e.target.checked;
+      saveState();
+      updateGpsBanner();
+      showToast(state.gps.enabled ? 'Lokatsiya tekshiruvi yoqildi' : "Lokatsiya tekshiruvi o‘chirildi");
+    });
+
+    document.getElementById('gpsSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const lat = parseFloat(document.getElementById('officeLatInput').value);
+      const lng = parseFloat(document.getElementById('officeLngInput').value);
+      const radius = parseInt(document.getElementById('officeRadiusInput').value, 10);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) {
+        showToast("Iltimos, to‘g‘ri koordinata kiriting");
+        return;
+      }
+      state.gps.lat = lat;
+      state.gps.lng = lng;
+      state.gps.radius = Math.max(10, radius || 100);
+      saveState();
+      updateGpsBanner();
+      showToast(`Ishxona lokatsiyasi saqlandi (radius: ${state.gps.radius} m)`);
+    });
+
+    document.getElementById('useCurrentLocBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showToast("Brauzer lokatsiyani qo‘llab-quvvatlamaydi");
+        return;
+      }
+      showToast('📍 Hozirgi koordinata olinmoqda...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          document.getElementById('officeLatInput').value = lat;
+          document.getElementById('officeLngInput').value = lng;
+          state.gps.lat = lat;
+          state.gps.lng = lng;
+          saveState();
+          updateGpsBanner();
+          showToast(`Ishxona koordinatasi yangilandi: ${lat}, ${lng}`);
+        },
+        () => showToast("Lokatsiyaga ruxsat berilmadi"),
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    });
+
+    document.getElementById('testGpsBtn').addEventListener('click', () => {
+      const box = document.getElementById('gpsTestResult');
+      if (!navigator.geolocation) {
+        box.textContent = "Brauzeringiz lokatsiyani qo‘llab-quvvatlamaydi.";
+        return;
+      }
+      box.textContent = 'Joylashuv aniqlanmoqda...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const dist = Math.round(haversineMeters(pos.coords.latitude, pos.coords.longitude, Number(state.gps.lat), Number(state.gps.lng)));
+          const ok = dist <= Number(state.gps.radius);
+          box.innerHTML = ok
+            ? `<span class="text-emerald-600 dark:text-emerald-400 font-bold">✅ Ishxona hududidasiz!</span> Masofa: <b>${dist} m</b> (ruxsat: ${state.gps.radius} m).`
+            : `<span class="text-rose-600 dark:text-rose-400 font-bold">❌ Ishxonadan uzoqdasiz!</span> Masofa: <b>${dist} m</b> (ruxsat: ${state.gps.radius} m).`;
+        },
+        () => {
+          box.innerHTML = `<span class="text-amber-600 dark:text-amber-400 font-semibold">Lokatsiya ruxsati berilmadi.</span> Telefon/brauzer sozlamasidan ruxsat bering.`;
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      );
+    });
+
+    // Boshlash
+    document.getElementById('dailyDateInput').value = formatDate(getUzNow());
+    document.getElementById('monthlyInput').value = formatMonth(getUzNow());
+    updateClock();
+    setInterval(updateClock, 1000);
+    renderEmployeeList();
+  </script>
+</body>
+</html>
